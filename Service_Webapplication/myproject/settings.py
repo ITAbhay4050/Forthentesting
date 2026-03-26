@@ -1,8 +1,11 @@
-"""Django settings for myproject (Comptech Equipment LIMITED).
-Updated 2 July 2025: fixed DRF permission class, moved secrets to env vars,
-added MySQL strict-mode, clarified typing.
+"""
+Django settings for myproject (Comptech Equipment LIMITED).
 
-⚠️  Do **NOT** commit this file with real credentials – use .env instead.
+Production/dev-friendly config for:
+- Local development
+- Mobile testing
+- ngrok public sharing
+- React/Vite frontend
 """
 
 from pathlib import Path
@@ -12,21 +15,32 @@ from dotenv import load_dotenv
 # -----------------------------------------------------------------------------
 # Base path & .env loader
 # -----------------------------------------------------------------------------
-BASE_DIR: Path = Path(__file__).resolve().parent.parent
-load_dotenv(str(BASE_DIR / ".env"))  # accepts str on Windows
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 
 # -----------------------------------------------------------------------------
 # Core settings
 # -----------------------------------------------------------------------------
-SECRET_KEY: str = os.getenv("DJ_SECRET_KEY", "django-insecure-please_change_me")
-DEBUG: bool = os.getenv("DJ_DEBUG", "True").lower() == "true"
-ALLOWED_HOSTS: list[str] = [host.strip() for host in os.getenv("DJ_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")]
+SECRET_KEY = os.getenv("DJ_SECRET_KEY", "django-insecure-please_change_me")
+
+DEBUG = os.getenv("DJ_DEBUG", "True").lower() == "true"
+
+# IMPORTANT:
+# Add localhost, local IP, ngrok domains
+ALLOWED_HOSTS = [
+    "127.0.0.1",
+    "localhost",
+    "192.168.1.142",
+    "cathectic-leally-milan.ngrok-free.dev",
+]
 
 # -----------------------------------------------------------------------------
 # Applications
 # -----------------------------------------------------------------------------
-INSTALLED_APPS: list[str] = [
+INSTALLED_APPS = [
     'jazzmin',
+
+    # Django default
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -34,22 +48,25 @@ INSTALLED_APPS: list[str] = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
 
-    # 3rd-party
+    # Third-party
     "rest_framework",
     "rest_framework.authtoken",
     "corsheaders",
 
-    # local
-    "api",  # your app
+    # Local app
+    "api",
 ]
 
 # -----------------------------------------------------------------------------
 # Middleware
 # -----------------------------------------------------------------------------
-MIDDLEWARE: list[str] = [
+MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "corsheaders.middleware.CorsMiddleware",  # keep above CommonMiddleware
+
+    # CORS must stay above CommonMiddleware
+    "corsheaders.middleware.CorsMiddleware",
+
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -57,13 +74,13 @@ MIDDLEWARE: list[str] = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF: str = "myproject.urls"
-WSGI_APPLICATION: str = "myproject.wsgi.application"
+ROOT_URLCONF = "myproject.urls"
+WSGI_APPLICATION = "myproject.wsgi.application"
 
 # -----------------------------------------------------------------------------
 # Templates
 # -----------------------------------------------------------------------------
-TEMPLATES: list[dict] = [
+TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [],
@@ -80,45 +97,25 @@ TEMPLATES: list[dict] = [
 ]
 
 # -----------------------------------------------------------------------------
-# Database: Default 'Application' DB and 'munim006' DB
+# Database
 # -----------------------------------------------------------------------------
 DATABASES = {
     "default": {
-        "ENGINE": "mssql",
-        "NAME": os.getenv("DJ_DB_NAME", "App_pro"),
-        "USER": os.getenv("DJ_DB_USER", "sa"),
-        "PASSWORD": os.getenv("DJ_DB_PASSWORD", "nipl@12345"),
-        "HOST": os.getenv("DJ_DB_HOST", "192.168.1.4"),
-        "PORT": os.getenv("DJ_DB_PORT", "1433"),
-        "OPTIONS": {
-            "driver": "ODBC Driver 17 for SQL Server",
-        },
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "app_db.sqlite3",
     },
     "munim006_db": {
-        "ENGINE": "mssql",
-        "NAME": "Munim006",
-        "USER": "sa",
-        "PASSWORD": "nipl@12345",
-        "HOST": "192.168.1.4",
-        "PORT": "1433",
-        "OPTIONS": {
-            "driver": "ODBC Driver 17 for SQL Server",
-        },
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "munim006_db.sqlite3",
     },
-     "munim010_db": {
-        "ENGINE": "mssql",
-        "NAME": "Munim010",
-        "USER": "sa",
-        "PASSWORD": "nipl@12345",
-        "HOST": "192.168.1.4",
-        "PORT": "1433",
-        "OPTIONS": {
-            "driver": "ODBC Driver 17 for SQL Server",
-        },
+    "munim010_db": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "munim010_db.sqlite3",
     },
 }
 
-DATABASE_ROUTERS = ['api.db_routers.Munim006Router']
+# If using DB routers later, uncomment this:
+# DATABASE_ROUTERS = ['api.db_routers.Munim006Router']
 
 # -----------------------------------------------------------------------------
 # Password validation
@@ -133,17 +130,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # -----------------------------------------------------------------------------
 # Internationalisation
 # -----------------------------------------------------------------------------
-# -------------------------------------------------------------------
-# Internationalisation
-# -------------------------------------------------------------------
 LANGUAGE_CODE = "en-us"
-
-# India Timezone
 TIME_ZONE = "Asia/Kolkata"
-
 USE_I18N = True
-
-# 🔥 IMPORTANT FIX (for SQL Server IST setup)
 USE_TZ = False
 
 # -----------------------------------------------------------------------------
@@ -151,17 +140,20 @@ USE_TZ = False
 # -----------------------------------------------------------------------------
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # -----------------------------------------------------------------------------
-# Django REST Framework defaults
+# Django REST Framework
 # -----------------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.TokenAuthentication",
+        # Optional: keep SessionAuthentication if you use Django admin login in browser
+        "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -169,24 +161,60 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ],
-    'DEFAULT_PARSER_CLASSES': [
-        'rest_framework.parsers.JSONParser',
-        'rest_framework.parsers.MultiPartParser',
-        'rest_framework.parsers.FormParser',
+    "DEFAULT_PARSER_CLASSES": [
+        "rest_framework.parsers.JSONParser",
+        "rest_framework.parsers.MultiPartParser",
+        "rest_framework.parsers.FormParser",
     ],
 }
 
 # -----------------------------------------------------------------------------
-# CORS
+# CORS SETTINGS (React/Vite / Mobile / ngrok)
 # -----------------------------------------------------------------------------
-CORS_ALLOW_ALL_ORIGINS: bool = os.getenv("DJ_CORS_ALLOW_ALL", "True").lower() == "true"
+CORS_ALLOW_ALL_ORIGINS = os.getenv("DJ_CORS_ALLOW_ALL", "True").lower() == "true"
+CORS_ALLOW_CREDENTIALS = True
+
 if not CORS_ALLOW_ALL_ORIGINS:
-    CORS_ALLOWED_ORIGINS: list[str] = [
-        origin.strip() for origin in os.getenv("DJ_CORS_ALLOWED_ORIGINS", "").split(",") if origin.strip()
+    CORS_ALLOWED_ORIGINS = [
+        origin.strip()
+        for origin in os.getenv("DJ_CORS_ALLOWED_ORIGINS", "").split(",")
+        if origin.strip()
     ]
 
+# Allow common headers
+CORS_ALLOW_HEADERS = [
+    "accept",
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "dnt",
+    "origin",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
+]
+
 # -----------------------------------------------------------------------------
-# Email (SMTP)
+# CSRF / ngrok / public frontend support
+# -----------------------------------------------------------------------------
+CSRF_TRUSTED_ORIGINS = [
+    "http://127.0.0.1:8080",
+    "http://localhost:8080",
+    "http://192.168.1.142:8080",
+    "https://*.ngrok-free.app",
+    "https://*.ngrok.app",
+]
+
+# If using cookies/session auth across frontend/backend:
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+
+# If you use HTTPS/ngrok and browser cookies/session:
+SESSION_COOKIE_SECURE = False
+CSRF_COOKIE_SECURE = False
+
+# -----------------------------------------------------------------------------
+# Email (SMTP) - use .env only
 # -----------------------------------------------------------------------------
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
@@ -194,6 +222,13 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'it02comptech@gmail.com'
 EMAIL_HOST_PASSWORD = 'ytno qhlv ihnz mqlx'
+
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+
+# -----------------------------------------------------------------------------
+# Security / Proxy support (important for ngrok)
+# -----------------------------------------------------------------------------
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # -----------------------------------------------------------------------------
 # Logging
@@ -209,11 +244,14 @@ LOGGING = {
         "level": "INFO",
     },
 }
+
+# -----------------------------------------------------------------------------
+# Jazzmin
+# -----------------------------------------------------------------------------
 JAZZMIN_SETTINGS = {
     "site_title": "Comptech Admin",
     "site_header": "Comptech",
     "site_brand": "Comptech",
-
     "welcome_sign": "Welcome to Comptech Dashboard",
     "copyright": "Comptech",
     "show_ui_builder": True,

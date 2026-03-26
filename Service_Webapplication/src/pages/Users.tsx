@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
-import React from "react"; // Import React for React.Fragment
+import React from "react";
+import { API_BASE } from "@/services/api";
 
 import {
   Card,
@@ -59,7 +60,6 @@ import { toast } from "@/components/ui/use-toast";
 /* ------------------------------------------------------------------ */
 /* ENV / HELPERS                                                      */
 /* ------------------------------------------------------------------ */
-const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
 const makeAuthHeaders = (token?: string) =>
   token
     ? { Authorization: `Token ${token}`, "Content-Type": "application/json" }

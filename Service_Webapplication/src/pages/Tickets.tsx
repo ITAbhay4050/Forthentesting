@@ -1,13 +1,13 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { format } from 'date-fns';
-import { PlusCircle, Eye, Play, Users, FileText } from 'lucide-react';
-import DashboardLayout from '../components/Layout/DashboardLayout';
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { format } from "date-fns";
+import { PlusCircle, Eye, Play, Users, FileText } from "lucide-react";
+import DashboardLayout from "../components/Layout/DashboardLayout";
 
 // UI Components
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -15,19 +15,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Slider } from '@/components/ui/slider';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Slider } from "@/components/ui/slider";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 // API functions
 import {
@@ -37,51 +37,59 @@ import {
   createTicket,
   updateTicket,
   getMachineDetails,
-} from '../services/api';
+} from "../services/api";
 
 // Types
 import {
   TicketStatus,
   TicketUrgency,
   UserRole,
-} from '../types';
+} from "../types";
 
 // Auth Context
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from "../context/AuthContext";
 
-// Helper to render status badge
+/* ------------------------------------------------------------------ */
+/* Helpers                                                            */
+/* ------------------------------------------------------------------ */
+
 const getStatusBadge = (status: string) => {
   const variants: Record<string, string> = {
-    open: 'bg-yellow-100 text-yellow-800',
-    in_progress: 'bg-blue-100 text-blue-800',
-    resolved: 'bg-green-100 text-green-800',
-    closed: 'bg-gray-100 text-gray-800',
+    open: "bg-yellow-100 text-yellow-800",
+    in_progress: "bg-blue-100 text-blue-800",
+    resolved: "bg-green-100 text-green-800",
+    closed: "bg-gray-100 text-gray-800",
   };
+
   return (
-    <Badge className={variants[status] || 'bg-gray-100'}>
-      {status.replace('_', ' ')}
+    <Badge className={variants[status] || "bg-gray-100 text-gray-800"}>
+      {status?.replace("_", " ") || "Unknown"}
     </Badge>
   );
 };
 
-// Helper to render urgency badge
 const getUrgencyBadge = (urgency: string) => {
   const variants: Record<string, string> = {
-    low: 'bg-green-100 text-green-800',
-    medium: 'bg-yellow-100 text-yellow-800',
-    high: 'bg-red-100 text-red-800',
+    low: "bg-green-100 text-green-800",
+    medium: "bg-yellow-100 text-yellow-800",
+    high: "bg-red-100 text-red-800",
   };
+
   return (
-    <Badge className={variants[urgency] || 'bg-gray-100'}>
-      {urgency}
+    <Badge className={variants[urgency] || "bg-gray-100 text-gray-800"}>
+      {urgency || "Unknown"}
     </Badge>
   );
 };
+
+/* ------------------------------------------------------------------ */
+/* Component                                                          */
+/* ------------------------------------------------------------------ */
 
 const Tickets = () => {
   const { user: currentUser } = useAuth();
 
-  // Determine company name and ID
+  /* ---------------- Company / Role Logic ---------------- */
   const companyName = useMemo(() => {
     if (currentUser?.company_name) {
       return currentUser.company_name.toLowerCase();
@@ -89,8 +97,7 @@ const Tickets = () => {
     if (currentUser?.role === UserRole.COMPANY_ADMIN && currentUser?.name) {
       return currentUser.name.toLowerCase();
     }
-    console.warn('⚠️ company_name missing in currentUser.');
-    return '';
+    return "";
   }, [currentUser]);
 
   const companyId = useMemo(() => {
@@ -98,20 +105,29 @@ const Tickets = () => {
     return null;
   }, [currentUser]);
 
-  const isMotocorp = companyName.includes('comptech motocorp');
-  const isEquipment = companyName.includes('comptech equipment');
-  const isSystemAdmin = useMemo(() => currentUser?.role === UserRole.APPLICATION_ADMIN, [currentUser]);
+  const isMotocorp = companyName.includes("comptech motocorp");
+  const isEquipment = companyName.includes("comptech equipment");
+  const isSystemAdmin = useMemo(
+    () => currentUser?.role === UserRole.APPLICATION_ADMIN,
+    [currentUser]
+  );
 
-  // Debug logs – remove in production
-  console.log('🔍 currentUser:', currentUser);
-  console.log('📌 Company name:', companyName, 'isMotocorp:', isMotocorp, 'isSystemAdmin:', isSystemAdmin);
+  if (import.meta.env.DEV) {
+    console.log("🔍 currentUser:", currentUser);
+    console.log("📌 Company name:", companyName, "isMotocorp:", isMotocorp, "isSystemAdmin:", isSystemAdmin);
+  }
 
+  /* ---------------- State ---------------- */
   const [tickets, setTickets] = useState<any[]>([]);
   const [filteredTickets, setFilteredTickets] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Search / Filter
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
 
   // Dialog states
   const [isCreateTicketDialogOpen, setIsCreateTicketDialogOpen] = useState(false);
@@ -120,27 +136,30 @@ const Tickets = () => {
   const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [isStartConfirmOpen, setIsStartConfirmOpen] = useState(false);
-  const [ticketToStart, setTicketToStart] = useState<any>(null);
 
-  // Dialog data states
+  const [ticketToStart, setTicketToStart] = useState<any>(null);
+  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [selectedTicketDetails, setSelectedTicketDetails] = useState<any>(null);
+
+  // Create Ticket
   const [newTicket, setNewTicket] = useState({
-    title: '',
-    description: '',
+    title: "",
+    description: "",
     category: 0,
-    batch_number: '',
-    vin: '',
-    item_name: '',
-    item_code: '',
-    invoice_number: '',
-    purchase_date: '',
-    remarks: '',
+    batch_number: "",
+    vin: "",
+    item_name: "",
+    item_code: "",
+    invoice_number: "",
+    purchase_date: "",
+    remarks: "",
     urgency: TicketUrgency.MEDIUM,
     assigned_to: null as { content_type: string; object_id: number } | null,
-    created_by: { content_type: 'employee', object_id: currentUser?.id || 0 },
+    created_by: null as { content_type: string; object_id: number } | null,
   });
 
-  // Search states
-  const [searchIdentifier, setSearchIdentifier] = useState('');
+  // Search machine
+  const [searchIdentifier, setSearchIdentifier] = useState("");
   const [searchLoading, setSearchLoading] = useState(false);
   const [fetchedMachineDetails, setFetchedMachineDetails] = useState<null | {
     item_name: string;
@@ -151,32 +170,31 @@ const Tickets = () => {
     batch_number?: string;
     vin?: string;
   }>(null);
-  const [searchError, setSearchError] = useState('');
-  // For system admin: selected search mode
-  const [searchMode, setSearchMode] = useState<'vin' | 'batch'>('vin');
+  const [searchError, setSearchError] = useState("");
+  const [searchMode, setSearchMode] = useState<"vin" | "batch">("vin");
 
-  // Manual entry states
+  // Manual Entry
   const [manualEntry, setManualEntry] = useState({
-    batch_number: '',
-    vin: '',
-    item_name: '',
-    item_code: '',
-    invoice_number: '',
-    purchase_date: '',
-    remarks: '',
+    batch_number: "",
+    vin: "",
+    item_name: "",
+    item_code: "",
+    invoice_number: "",
+    purchase_date: "",
+    remarks: "",
   });
-  const [entryMode, setEntryMode] = useState<'batch' | 'manual'>('batch');
 
-  const [selectedTicket, setSelectedTicket] = useState<any>(null);
-  const [selectedTicketDetails, setSelectedTicketDetails] = useState<any>(null);
-  const [assignmentData, setAssignmentData] = useState({ assigneeId: 0, notes: '' });
-  const [resolutionData, setResolutionData] = useState({ resolutionNotes: '' });
-  const [feedbackData, setFeedbackData] = useState({ feedbackNotes: '', rating: 0 });
+  const [entryMode, setEntryMode] = useState<"batch" | "manual">("batch");
 
-  // Permissions
+  // Assignment / Resolution / Feedback
+  const [assignmentData, setAssignmentData] = useState({ assigneeId: 0, notes: "" });
+  const [resolutionData, setResolutionData] = useState({ resolutionNotes: "" });
+  const [feedbackData, setFeedbackData] = useState({ feedbackNotes: "", rating: 0 });
+
+  /* ---------------- Permissions ---------------- */
   const canCreateTickets = useMemo(
     () =>
-      currentUser &&
+      !!currentUser &&
       [
         UserRole.APPLICATION_ADMIN,
         UserRole.COMPANY_EMPLOYEE,
@@ -189,7 +207,7 @@ const Tickets = () => {
 
   const canManageTickets = useMemo(
     () =>
-      currentUser &&
+      !!currentUser &&
       [
         UserRole.APPLICATION_ADMIN,
         UserRole.COMPANY_ADMIN,
@@ -201,7 +219,7 @@ const Tickets = () => {
 
   const canCloseTickets = useMemo(
     () =>
-      currentUser &&
+      !!currentUser &&
       [
         UserRole.APPLICATION_ADMIN,
         UserRole.COMPANY_ADMIN,

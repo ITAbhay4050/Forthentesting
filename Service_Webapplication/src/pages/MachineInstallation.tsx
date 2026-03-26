@@ -13,9 +13,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { CheckCircle2, AlertTriangle, Upload, X as Close, Search } from "lucide-react";
 import { UserRole } from "@/types";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api";
-const API_URL = API_BASE.endsWith("/") ? API_BASE.slice(0, -1) : API_BASE;
+import { API_BASE } from "@/services/api";
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const ALLOWED_FILE_TYPES = ["image/jpeg", "image/png"];
@@ -39,6 +37,7 @@ type FormData = {
 export default function MachineInstallation() {
   const { user } = useAuth();
   const navigate = useNavigate();
+
 
   const allowedRoles: UserRole[] = [
     UserRole.COMPANY_EMPLOYEE,
@@ -136,7 +135,7 @@ export default function MachineInstallation() {
 
     setSubmitting(true);
     try {
-      const url = `${API_URL}/dealers/get-data-by-batch/?batch=${encodeURIComponent(batchInput)}`;
+      const url = `${API_BASE}/dealers/get-data-by-batch/?batch=${encodeURIComponent(batchInput)}`;
       const res = await fetch(url, {
         headers: { 
           'Authorization': `Token ${user.token}`,
@@ -259,7 +258,7 @@ export default function MachineInstallation() {
     photos.forEach((p) => fd.append("photo_files", p));
 
     try {
-      const res = await fetch(`${API_URL}/installations/create/`, {
+      const res = await fetch(`${API_BASE}/installations/create/`, {
         method: "POST",
         headers: { 
           'Authorization': `Token ${user.token}`

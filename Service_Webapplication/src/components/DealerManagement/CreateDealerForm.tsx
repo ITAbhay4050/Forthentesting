@@ -112,7 +112,7 @@ const CreateDealerForm = ({
 
     try {
       setSubmitting(true);
-      const res = await axios.post("http://127.0.0.1:8000/api/dealers/", payload);
+      const res = await axios.post("${API_BASE}/dealers/", payload);
 
       toast({ title: "Success", description: "Dealer created successfully" });
 

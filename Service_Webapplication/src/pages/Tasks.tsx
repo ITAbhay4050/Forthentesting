@@ -2,6 +2,7 @@ import { useState, useEffect, FormEvent } from "react";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
 import { Task, UserRole } from "@/types";
+import { API_BASE } from "@/services/api";
 
 /* UI kit */
 import { Button } from "@/components/ui/button";
@@ -47,8 +48,6 @@ import {
 /* ------------------------------------------------------------------ */
 /* Config & helpers                                                   */
 /* ------------------------------------------------------------------ */
-const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
-
 const apiFetch = async (
   path: string,
   options: RequestInit = {},

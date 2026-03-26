@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
+import { API_BASE } from "@/services/api";
 
 import {
   Card,
@@ -73,11 +74,17 @@ const Dashboard = () => {
     if (!user) return;
 
     const fetchDealerCount = async () => {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       try {
-        let url = "http://127.0.0.1:8000/api/dealers/count/";
+        const storedUser = localStorage.getItem("user");
+        if (!storedUser) return;
+
+        const parsedUser = JSON.parse(storedUser);
+        const token = parsedUser?.token;
+
+        if (!token) return;
+
+        // ✅ IMPORTANT: Use dynamic API base
+        let url = `${API_BASE}/dealers/count/`;
 
         // Restrict to company when required
         if (

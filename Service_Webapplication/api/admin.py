@@ -122,11 +122,11 @@ class EmployeeAdmin(admin.ModelAdmin):
         if not change:
             obj.password = make_password(form.cleaned_data['password'])
         super().save_model(request, obj, form, change)
-@admin.register(SalesInvoice)
-class SalesInvoiceAdmin(admin.ModelAdmin):
-    list_display = ('SalesInvoiceId', 'DocumentNo', 'DocumentDate')
-    search_fields = ('DocumentNo', 'AccountName')
-    list_filter = ('DocumentDate',)
+# @admin.register(SalesInvoice)
+# class SalesInvoiceAdmin(admin.ModelAdmin):
+#     list_display = ('SalesInvoiceId', 'DocumentNo', 'DocumentDate')
+#     search_fields = ('DocumentNo', 'AccountName')
+#     list_filter = ('DocumentDate',)
 
 class TicketAdminForm(forms.ModelForm):
     created_by_selector = forms.ChoiceField(

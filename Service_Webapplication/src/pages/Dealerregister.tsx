@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { API_BASE } from "@/services/api";
 import {
   Card,
   CardContent,
@@ -50,7 +51,7 @@ const DealerRegister = () => {
 
   // Fetch companies
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/companies/')
+    fetch(`${API_BASE}/companies/`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
@@ -94,10 +95,10 @@ const DealerRegister = () => {
     }
 
     setIsLoading(true);
-    try {
-      const res = await fetch(
-        `http://127.0.0.1:8000/api/party/get-details-by-gst/?gst_no=${formData.gst_no}`
-      );
+   try {
+  const res = await fetch(
+    `${API_BASE}/party/get-details-by-gst/?gst_no=${formData.gst_no}`
+  );
       if (res.ok) {
         const data = await res.json();
         setFormData((prev) => ({
@@ -146,7 +147,7 @@ const DealerRegister = () => {
     }
 
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/send-otp/', {
+      const res = await fetch(`${API_BASE}/send-otp/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: formData.email }),
@@ -177,14 +178,14 @@ const DealerRegister = () => {
 
   const handleVerifyOtp = async () => {
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/verify-otp/', {
+      const res = await fetch(`${API_BASE}/verify-otp/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: tempDealerData?.email, otp }),
       });
 
       if (res.ok) {
-        const registerRes = await fetch('http://127.0.0.1:8000/api/dealers/', {
+        const registerRes = await fetch(`${API_BASE}/dealers/`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
 import { Machine, UserRole } from "@/types";
+import { API_BASE } from "@/services/api";
 
 /* ----- UI Components ----- */
 import { Button } from "@/components/ui/button";
@@ -10,12 +11,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Search, PlusCircle, Loader2 } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
-import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 
 /* ----- Constants ----- */
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api";
-const API_URL = API_BASE.endsWith("/") ? API_BASE.slice(0, -1) : API_BASE;
 
 const Machines = () => {
   const { user } = useAuth();
@@ -42,7 +40,7 @@ const Machines = () => {
     if (photoPath.startsWith("http")) {
       return photoPath;
     }
-    return `${API_URL}${photoPath.startsWith("/") ? "" : "/"}${photoPath}`;
+    return `${API_BASE}${photoPath.startsWith("/") ? "" : "/"}${photoPath}`;
   };
 
   /* ----------------- Fetch Machine Data ------------------ */
@@ -53,7 +51,7 @@ const Machines = () => {
         throw new Error("Authentication token is missing.");
       }
 
-      const res = await fetch(`${API_URL}/installations/list/`, {
+      const res = await fetch(`${API_BASE}/installations/list/`, {
         headers: {
           Authorization: `Token ${user.token}`,
           "Content-Type": "application/json",

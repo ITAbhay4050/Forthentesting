@@ -24,9 +24,7 @@ import {
   Hash
 } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
-const API_URL = API_BASE.endsWith("/") ? API_BASE.slice(0, -1) : API_BASE;
+import { API_BASE } from "@/services/api";
 
 interface ServiceHistory {
   id: string;
@@ -76,7 +74,7 @@ const MachineDetails = () => {
       
       setIsLoading(true);
       try {
-        const response = await fetch(`${API_URL}/installations/${id}/`, {
+        const response = await fetch(`${API_BASE}/installations/${id}/`, {
           headers: {
             'Authorization': `Token ${user.token}`,
             'Content-Type': 'application/json'
@@ -352,7 +350,7 @@ const MachineDetails = () => {
                 {machine.photos.map((photo, index) => (
                   <div key={index} className="relative group">
                     <img
-                      src={photo.photo.startsWith('http') ? photo.photo : `${API_URL}${photo.photo}`}
+                      src={photo.photo.startsWith('http') ? photo.photo : `${API_BASE}${photo.photo}`}
                       alt={`Installation photo ${index + 1}`}
                       className="w-full h-48 object-cover rounded-lg border"
                       onError={(e) => {

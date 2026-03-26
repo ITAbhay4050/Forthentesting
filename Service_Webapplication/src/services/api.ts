@@ -1,23 +1,27 @@
 import axios from 'axios';
-import { 
-  Ticket, 
-  TicketCategory, 
-  TicketStatus, 
-  CreateTicketPayload, 
+import {
+  Ticket,
+  TicketCategory,
+  TicketStatus,
+  CreateTicketPayload,
   User,
-  MachineDetailsResponse
+  MachineDetailsResponse,
 } from '@/types';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
+// ✅ Base API URL from .env
+export const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
 
+// ✅ Axios instance
 const apiClient = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: API_BASE,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Interceptors (unchanged)
+// =========================
+// REQUEST INTERCEPTOR
+// =========================
 apiClient.interceptors.request.use(
   (config) => {
     const stored = localStorage.getItem('user');
@@ -42,6 +46,9 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// =========================
+// RESPONSE INTERCEPTOR
+// =========================
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -57,28 +64,35 @@ apiClient.interceptors.response.use(
   }
 );
 
+// =========================
+// ERROR HANDLER
+// =========================
 const handleApiError = (error: unknown): never => {
   if (axios.isAxiosError(error)) {
     if (error.response) {
       console.log("API ERROR:", error.response.data);
+
       const message =
         error.response.data?.detail ||
         error.response.data?.message ||
         error.response.data?.error ||
         error.response.statusText ||
         'Something went wrong';
+
       throw new Error(message);
-    } 
-    else if (error.request) {
+    } else if (error.request) {
       throw new Error('No response from server');
-    } 
-    else {
+    } else {
       throw new Error(error.message);
     }
   }
+
   throw new Error('Unknown error');
 };
 
+// =========================
+// HELPERS
+// =========================
 const extractData = (response: any) => {
   return response.data?.results || response.data;
 };
@@ -87,9 +101,13 @@ const normalizeAssignedTo = (assigned: any) => {
   if (!assigned) return null;
   return {
     content_type: "employee",
-    object_id: Number(assigned.object_id)
+    object_id: Number(assigned.object_id),
   };
 };
+
+// =========================
+// PUBLIC / SHARED API CALLS
+// =========================
 
 export const getTicketCategories = async (): Promise<TicketCategory[]> => {
   try {
@@ -109,11 +127,14 @@ export const getTickets = async (): Promise<Ticket[]> => {
   }
 };
 
-export const getMachineDetails = async (params: { batch?: string; vin?: string }): Promise<MachineDetailsResponse> => {
+export const getMachineDetails = async (
+  params: { batch?: string; vin?: string }
+): Promise<MachineDetailsResponse> => {
   try {
     const query = new URLSearchParams();
     if (params.batch) query.append('batch', params.batch);
     if (params.vin) query.append('vin', params.vin);
+
     const response = await apiClient.get(`/machine-details/?${query.toString()}`);
     return response.data;
   } catch (error) {
@@ -121,14 +142,17 @@ export const getMachineDetails = async (params: { batch?: string; vin?: string }
   }
 };
 
-export const createTicket = async (ticketData: CreateTicketPayload): Promise<Ticket> => {
+export const createTicket = async (
+  ticketData: CreateTicketPayload
+): Promise<Ticket> => {
   try {
     if (ticketData.created_by) {
       ticketData.created_by = {
         content_type: ticketData.created_by.content_type,
-        object_id: Number(ticketData.created_by.object_id)
+        object_id: Number(ticketData.created_by.object_id),
       };
     }
+
     ticketData.assigned_to = normalizeAssignedTo(ticketData.assigned_to);
     delete (ticketData as any).machine_installation;
     ticketData.category = Number(ticketData.category);
@@ -153,7 +177,9 @@ export const updateTicket = async (
     if (ticketData.assigned_to) {
       ticketData.assigned_to = normalizeAssignedTo(ticketData.assigned_to);
     }
+
     delete (ticketData as any).machine_installation;
+
     const response = await apiClient.patch(`/tickets/${id}/`, ticketData);
     return response.data;
   } catch (error) {
@@ -177,3 +203,49 @@ export const getUsers = async (): Promise<User[]> => {
     return handleApiError(error);
   }
 };
+
+// =========================
+// AUTH / PUBLIC APIs
+// =========================
+
+export const loginUser = async (email: string, password: string) => {
+  try {
+    const response = await apiClient.post('/login/', { email, password });
+    return response.data;
+  } catch (error) {
+    return handleApiError(error);
+  }
+};
+
+export const registerDealerApi = async (data: any) => {
+  try {
+    const response = await apiClient.post('/dealers/', {
+      ...data,
+      isDirect: true,
+    });
+    return response.data;
+  } catch (error) {
+    return handleApiError(error);
+  }
+};
+
+export const registerCompanyApi = async (data: any) => {
+  try {
+    const response = await apiClient.post('/register/company/', data);
+    return response.data;
+  } catch (error) {
+    return handleApiError(error);
+  }
+};
+
+export const getDealerCount = async () => {
+  try {
+    const response = await apiClient.get('/dealers/count/');
+    return response.data;
+  } catch (error) {
+    return handleApiError(error);
+  }
+};
+
+// ✅ Default export
+export default apiClient;
